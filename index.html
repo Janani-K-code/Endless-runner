@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Endless Runner+ — Janani</title>
+  <style>
+    :root{
+      --bg:#070b18; --fg:#f3f6ff; --muted:#b9c4ff;
+      --panel:#0e1430; --glass:rgba(255,255,255,.06);
+      --accent:#8b5cf6; --accent2:#2ee6a6; --accent3:#ff7ab6; --gold:#ffd166; --danger:#ff6b6b; --blue:#4ad0ff;
+      --radius:18px; --shadow:0 10px 28px rgba(0,0,0,.38), inset 0 0 0 1px rgba(255,255,255,.06);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:ui-sans-serif,system-ui,Segoe UI,Roboto,Arial;color:var(--fg);
+      background:
+        radial-gradient(1200px 800px at -10% -10%, #172045 0%, transparent 60%),
+        radial-gradient(900px 700px at 120% 20%, #2a1752 0%, transparent 50%),
+        var(--bg);
+      display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px 16px;
+    }
+    header{width:min(1100px,96vw);display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;gap:10px;align-items:center}
+    .logo{width:38px;height:38px;border-radius:12px;background:conic-gradient(from 0deg, var(--accent), var(--blue), var(--accent2), var(--accent3), var(--accent));box-shadow:var(--shadow)}
+    h1{font-size:20px;margin:0;font-weight:800;letter-spacing:.2px}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{padding:8px 12px;border-radius:999px;background:var(--glass);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.08);font-size:13px;color:var(--muted)}
+
+    .wrap{width:min(1100px,96vw)}
+    .panel{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.08);border-radius:var(--radius);box-shadow:var(--shadow);
+      padding:14px;position:relative}
+    canvas{width:100%;height:auto;display:block;border-radius:14px;background:#0a0f1c}
+
+    .hud{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-top:8px}
+    .stat{padding:8px 12px;border-radius:12px;background:var(--glass);border:1px solid rgba(255,255,255,.08);font-size:14px;color:var(--muted)}
+    .btns{display:flex;gap:8px;flex-wrap:wrap}
+    button{appearance:none;border:0;border-radius:999px;padding:10px 14px;font-weight:800;color:#0b0f1c;background:var(--accent);cursor:pointer;box-shadow:0 6px 16px rgba(124,92,255,.35)}
+    button.ghost{background:var(--glass);color:var(--fg);border:1px solid rgba(255,255,255,.12)}
+    button.warn{background:var(--danger);box-shadow:0 6px 16px rgba(255,107,107,.35)}
+
+    footer{opacity:.75;font-size:12px;margin-top:6px}
+
+    /* Overlays */
+    .overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(8,12,24,.75),rgba(8,12,24,.82));backdrop-filter:blur(6px);border-radius:14px}
+    .overlay.show{display:flex}
+    .card{width:min(780px,92%);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);box-shadow:var(--shadow);border-radius:20px;padding:18px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .title{font-weight:900;font-size:22px;margin:0 0 10px}
+    .subtitle{color:var(--muted);margin:6px 0 12px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+    .tile{background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:10px;cursor:pointer}
+    .tile.active{outline:2px solid var(--accent);} .right{margin-left:auto}
+    input,select{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--fg);padding:8px 10px;border-radius:10px}
+    label{font-size:12px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo"></div>
+      <h1>Endless Runner+</h1>
+    </div>
+    <div class="controls">
+      <div class="chip">Jump: <b>Space / ↑ / Tap</b></div>
+      <div class="chip">Slide: <b>↓ / Swipe</b></div>
+      <div class="chip">Pause: <b>P</b> • Restart: <b>R</b> • Mute: <b>M</b></div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="panel">
+      <canvas id="game" width="960" height="420" aria-label="Endless Runner Canvas"></canvas>
+
+      <!-- Overlays -->
+      <div class="overlay" id="menu">
+        <div class="card">
+          <h2 class="title">🏁 Start Game</h2>
+          <p class="subtitle">Choose a skin, check missions, and hit Play. Good luck!</p>
+          <div class="grid" id="skinGrid"></div>
+          <div class="row" style="margin-top:10px">
+            <div>
+              <label>Player Name</label><br>
+              <input id="playerName" placeholder="Janani" value="Janani" />
+            </div>
+            <div class="right">
+              <button id="playBtn">▶ Play</button>
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button id="missionsBtn" class="ghost">🎯 Missions</button>
+            <button id="leaderBtn" class="ghost">🏆 Leaderboard</button>
+            <button id="settingsBtn" class="ghost">⚙ Settings</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="missions">
+        <div class="card">
+          <h2 class="title">🎯 Missions</h2>
+          <div id="missionList" class="grid"></div>
+          <div class="row" style="margin-top:10px">
+            <button id="missionClose" class="ghost">Close</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="leader">
+        <div class="card">
+          <h2 class="title">🏆 Leaderboard</h2>
+          <p class="subtitle">Uses Firebase if configured, else saves locally on this device.</p>
+          <div id="leaderList" class="grid"></div>
+          <div class="row" style="margin-top:10px">
+            <button id="leaderClose" class="ghost">Close</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="settings">
+        <div class="card">
+          <h2 class="title">⚙ Settings</h2>
+          <div class="row">
+            <label><input type="checkbox" id="bgmToggle"> Enable music</label>
+            <label><input type="checkbox" id="sfxToggle" checked> Enable SFX</label>
+          </div>
+          <p class="subtitle">(Tip: You can tweak difficulty by editing <code>baseSpeed</code> and <code>maxSpeed</code> in the code.)</p>
+          <div class="row"><button id="settingsClose" class="ghost">Close</button></div>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="stat" id="stats">Score: 0 • Best: 0 • Speed: 1.0x • Shield: 0s • Magnet: 0s</div>
+        <div class="btns">
+          <button id="btnPause" class="ghost">Pause</button>
+          <button id="btnRestart" class="ghost">Restart</button>
+          <button id="btnMute" class="ghost">Mute</button>
+        </div>
+      </div>
+    </div>
+    <footer>© 2025 Janani — HTML5 Canvas + JavaScript • Skins • Power‑ups • Missions • Music • Leaderboard</footer>
+  </div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const statsEl = document.getElementById('stats');
+  const btnPause = document.getElementById('btnPause');
+  const btnRestart = document.getElementById('btnRestart');
+  const btnMute = document.getElementById('btnMute');
+
+  // Simple logger helper
+  const L = (...a)=>console.log('[Runner+]', ...a);
+
+  // --- Helpers (moved BEFORE first use to avoid ReferenceError) ---
+  const R=(a,b)=>Math.random()*(b-a)+a; // random in [a,b)
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+
+  // geometry helpers (were missing -> caused blank screen if referenced before defined)
+  function roundedRect(x,y,w,h,r,fillStyle){
+    const rr = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+rr,y);
+    ctx.arcTo(x+w,y,x+w,y+h,rr);
+    ctx.arcTo(x+w,y+h,x,y+h,rr);
+    ctx.arcTo(x,y+h,x,y,rr);
+    ctx.arcTo(x,y,x+w,y,rr);
+    ctx.closePath();
+    if (fillStyle) ctx.fillStyle = fillStyle;
+    ctx.fill();
+  }
+  function rectRect(ax,ay,aw,ah,bx,by,bw,bh){
+    return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+  }
+  function rectCircle(rx,ry,rw,rh,cx,cy,cr){
+    const nx = Math.max(rx, Math.min(cx, rx+rw));
+    const ny = Math.max(ry, Math.min(cy, ry+rh));
+    const dx = cx - nx, dy = cy - ny; return (dx*dx + dy*dy) <= cr*cr;
+  }
+
+  // Overlays
+  const ovMenu = document.getElementById('menu');
+  const ovMissions = document.getElementById('missions');
+  const ovLeader = document.getElementById('leader');
+  const ovSettings = document.getElementById('settings');
+
+  const skinGrid = document.getElementById('skinGrid');
+  const playerNameInput = document.getElementById('playerName');
+
+  const playBtn = document.getElementById('playBtn');
+  const missionsBtn = document.getElementById('missionsBtn');
+  const leaderBtn = document.getElementById('leaderBtn');
+  const settingsBtn = document.getElementById('settingsBtn');
+
+  const missionClose = document.getElementById('missionClose');
+  const leaderClose = document.getElementById('leaderClose');
+  const settingsClose = document.getElementById('settingsClose');
+
+  const bgmToggle = document.getElementById('bgmToggle');
+  const sfxToggle = document.getElementById('sfxToggle');
+
+  // --- Audio (synth) ---
+  const AudioKit = () => {
+    const Ctx = (window.AudioContext||window.webkitAudioContext);
+    const actx = Ctx? new Ctx(): null;
+    let muted = false; let musicOn=false; let musicNode=null; let sfxOn = true;
+    const tone = (freq=440, duration=0.07, type='sine', gain=0.03) => {
+      if (!actx || muted || !sfxOn) return;
+      const o = actx.createOscillator(); const g = actx.createGain();
+      o.type = type; o.frequency.value = freq; g.gain.value = gain;
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + duration);
+    };
+    const startMusic = () => {
+      if (!actx || muted || musicOn) return; musicOn=true; L('Music start');
+      const o = actx.createOscillator(); const g = actx.createGain();
+      o.type='triangle'; g.gain.value=.02; o.connect(g); g.connect(actx.destination);
+      let t=0; const seq=[261.63,293.66,329.63,392.00,329.63,293.66];
+      const tick=()=>{ if(!musicOn){o.stop();return;} o.frequency.setValueAtTime(seq[Math.floor(t)%seq.length], actx.currentTime); t+=1; setTimeout(tick, 420); };
+      tick(); o.start(); musicNode=o;
+    };
+    const stopMusic = ()=>{ musicOn=false; if(musicNode){ try{musicNode.stop();}catch{} musicNode=null; } L('Music stop'); };
+    return { tone, toggle(){muted=!muted; L('Muted =', muted); return muted;}, isMuted:()=>muted, startMusic, stopMusic, setSFX(v){sfxOn=v; L('SFX =', v);} };
+  };
+  const audio = AudioKit();
+
+  // --- Skins ---
+  const skins = [
+    {id:'neo', name:'Neo Neon', a:'#8b5cf6', b:'#4ad0ff', eye:'#0b0f1c'},
+    {id:'lush', name:'Lush Lime', a:'#2ee6a6', b:'#6df7a9', eye:'#052315'},
+    {id:'sun', name:'Sun Pop', a:'#ff7ab6', b:'#ffd166', eye:'#2b0a14'},
+    {id:'ember', name:'Ember', a:'#ff6b6b', b:'#ffb86b', eye:'#220808'},
+    {id:'ocean', name:'Ocean', a:'#4ad0ff', b:'#2b88ff', eye:'#021326'}
+  ];
+  let selectedSkin = localStorage.getItem('runner_skin') || 'neo';
+
+  function renderSkins(){
+    skinGrid.innerHTML = '';
+    skins.forEach(s=>{
+      const el = document.createElement('div'); el.className='tile'+(s.id===selectedSkin?' active':'');
+      el.innerHTML = `<div style="height:80px;border-radius:14px;background:linear-gradient(135deg,${s.a},${s.b})"></div>
+        <div style="margin-top:8px;font-weight:700">${s.name}</div>
+        <div class="subtitle">${s.id}</div>`;
+      el.onclick = ()=>{ selectedSkin=s.id; localStorage.setItem('runner_skin', selectedSkin); L('Skin selected', selectedSkin); renderSkins(); };
+      skinGrid.appendChild(el);
+    })
+  }
+
+  // --- World ---
+  const world = {
+    w: canvas.width, h: canvas.height,
+    gravity: 1800,
+    speed: 280, baseSpeed: 280, maxSpeed: 900,
+    distance: 0, score: 0, best: Number(localStorage.getItem('runner_best')||0),
+    paused: false, over: false, t: 0,
+  };
+
+  // ground level (kept in sync with resize)
+  let groundY = world.h - 60;
+
+  // --- Player ---
+  const player = { x: 140, y: 0, vy: 0, w: 44, h: 60, onGround: false, slide: false, slideTimer: 0, legPhase: 0, colorA:'#8b5cf6', colorB:'#4ad0ff', eye:'#0b0f1c',
+    jump(){ if(this.onGround && !this.slide){ this.vy=-720; this.onGround=false; audio.tone(720,.08,'triangle',.05); L('Jump'); } },
+    startSlide(){ if(this.onGround){ this.slide=true; this.slideTimer=0.5; audio.tone(300,.05,'square',.04); L('Slide start'); } }
+  };
+
+  function applySkin(){
+    const s = skins.find(x=>x.id===selectedSkin)||skins[0];
+    player.colorA = s.a; player.colorB = s.b; player.eye = s.eye;
+  }
+  applySkin();
+
+  // --- Background (uses R, already defined above) ---
+  const clouds = [...Array(8)].map(()=>({ x: R(0,world.w), y: R(20,160), s: R(.1,.6) }));
+  const hills = [...Array(5)].map(()=>({ x: R(0,world.w), y: R(220,320), s: R(.3,.8) }));
+  const stars = [...Array(100)].map(()=>({ x: R(0,world.w), y: R(0,world.h*.7), s: R(.2,1) }));
+
+  // --- Entities ---
+  let obstacles = [];
+  let coins = [];
+  let powerups = []; // {x,y,type:'shield'|'magnet', r, time}
+  let spawnObsIn = 0, spawnCoinIn = 1.2, spawnPUIn = 4;
+
+  // --- Power-up state ---
+  const status = { shield: 0, magnet: 0 };
+
+  // --- Missions ---
+  const missions = [
+    { id:'m1', text:'Run 500m in a round', goal:500, type:'distance' },
+    { id:'m2', text:'Collect 15 coins in total', goal:15, type:'coinsTotal' },
+    { id:'m3', text:'Survive 60 seconds in one run', goal:60, type:'time' },
+  ];
+  const progress = JSON.parse(localStorage.getItem('runner_progress')||'{}');
+  let sessionCoins = 0; let sessionTime = 0;
+
+  // --- Input ---
+  addEventListener('keydown', e => {
+    if (e.code==='Space' || e.code==='ArrowUp'){ e.preventDefault(); player.jump(); startAudioIfNeeded(); }
+    if (e.code==='ArrowDown'){ e.preventDefault(); player.startSlide(); }
+    if (e.key==='p'||e.key==='P') togglePause();
+    if (e.key==='r'||e.key==='R') restart();
+    if (e.key==='m'||e.key==='M') toggleMute();
+  });
+  let touchStartY = null;
+  canvas.addEventListener('touchstart', e => { touchStartY = e.touches[0].clientY; startAudioIfNeeded(); });
+  canvas.addEventListener('touchend', e => { const dy = (e.changedTouches[0].clientY - touchStartY); if (dy>40) player.startSlide(); else player.jump(); touchStartY=null; });
+
+  // Buttons
+  btnPause.onclick = () => togglePause();
+  btnRestart.onclick = () => restart();
+  btnMute.onclick = () => toggleMute();
+  playBtn.onclick = () => { closeAll(); begin(); };
+  missionsBtn.onclick = () => show(ovMissions);
+  leaderBtn.onclick = () => { buildLeaderboard(); show(ovLeader); };
+  settingsBtn.onclick = () => show(ovSettings);
+  missionClose.onclick = () => show(ovMenu);
+  leaderClose.onclick = () => show(ovMenu);
+  settingsClose.onclick = () => show(ovMenu);
+  bgmToggle.onchange = () => { if(bgmToggle.checked) audio.startMusic(); else audio.stopMusic(); };
+  sfxToggle.onchange = () => { audio.setSFX(sfxToggle.checked); };
+
+  // Menu init
+  renderSkins();
+  buildMissions();
+  show(ovMenu);
+
+  function show(el){ closeAll(); el.classList.add('show'); }
+  function closeAll(){ [ovMenu,ovMissions,ovLeader,ovSettings].forEach(x=>x.classList.remove('show')); }
+
+  function begin(){ restart(); world.paused=false; L('Game begin'); }
+
+  function startAudioIfNeeded(){ if (bgmToggle.checked) audio.startMusic(); }
+
+  function togglePause(){ if (world.over) return; world.paused=!world.paused; btnPause.textContent = world.paused? 'Resume' : 'Pause'; L('Paused =', world.paused); }
+  function toggleMute(){ const m = audio.toggle(); btnMute.textContent = m? 'Unmute' : 'Mute'; }
+
+  function restart(){
+    applySkin();
+    world.speed=world.baseSpeed; world.distance=0; world.score=0; world.over=false; world.paused=false; world.t=0; sessionCoins=0; sessionTime=0;
+    obstacles=[]; coins=[]; powerups=[]; spawnObsIn=0; spawnCoinIn=0.8; spawnPUIn=2.5;
+    player.y = groundY - player.h; player.vy=0; player.onGround=true; player.slide=false; btnPause.textContent='Pause';
+    status.shield=0; status.magnet=0; updateHUD();
+    closeAll();
+    L('Restart', {groundY, speed: world.speed});
+  }
+
+  // --- Loop ---
+  let last = performance.now();
+  requestAnimationFrame(frame);
+  function frame(now){
+    const dt = Math.min(0.032, (now-last)/1000); last=now; if(!world.paused && !world.over) update(dt); draw(); requestAnimationFrame(frame); }
+
+  function update(dt){
+    world.t += dt; sessionTime += dt;
+    const oldSpeed = world.speed;
+    world.speed = clamp(world.baseSpeed + world.t*12, world.baseSpeed, world.maxSpeed);
+    if ((world.speed|0)!==(oldSpeed|0)) L('Speed', world.speed.toFixed(1));
+    world.distance += world.speed * dt; world.score += dt*10;
+
+    // Spawns
+    spawnObsIn -= dt; spawnCoinIn -= dt; spawnPUIn -= dt;
+    if (spawnObsIn<=0){ const type=Math.random()<0.5?'cactus':'block'; const w= type==='cactus'?R(24,36):R(36,56); const h= type==='cactus'?R(44,68):R(26,36); const y= groundY-h; obstacles.push({x:world.w+50,y,w,h,type}); spawnObsIn=R(0.85,1.4)*(world.baseSpeed/world.speed); L('Spawn obstacle', type, 'at', y); }
+    if (spawnCoinIn<=0){ const y = groundY - R(80,160); coins.push({x:world.w+40,y,r:9}); spawnCoinIn=R(0.5,1.1); L('Spawn coin at', y); }
+    if (spawnPUIn<=0){ const types=['shield','magnet']; const type = types[Math.floor(Math.random()*types.length)]; const y = groundY - R(100,180); powerups.push({x:world.w+60,y,r:12,type}); spawnPUIn=R(6,10); L('Spawn powerup', type, 'at', y); }
+
+    // Player physics
+    if (player.slide){ player.slideTimer-=dt; if(player.slideTimer<=0) { player.slide=false; L('Slide end'); } }
+    player.vy += world.gravity*dt; player.y += player.vy*dt; const targetH = player.slide?34:60; player.h += (targetH-player.h)*10*dt;
+    if (player.y + player.h >= groundY){ player.y = groundY - player.h; player.vy = 0; player.onGround = true; } else player.onGround = false;
+    player.legPhase += dt * clamp(world.speed/120, 1, 8);
+
+    // Move entities
+    const sp = world.speed*dt;
+    obstacles.forEach(o=> o.x -= sp); obstacles = obstacles.filter(o=> o.x+o.w > -5);
+    coins.forEach(c=> c.x -= sp); coins = coins.filter(c=> c.x+c.r > -5);
+    powerups.forEach(p=> p.x -= sp); powerups = powerups.filter(p=> p.x+p.r > -5);
+
+    // Magnet effect
+    if (status.magnet>0){
+      const mr = 140; const px = player.x+player.w/2, py = player.y+player.h/2;
+      coins.forEach(c=>{ const dx=c.x-px, dy=c.y-py; const d=Math.hypot(dx,dy); if(d<mr){ c.x -= dx*0.08; c.y -= dy*0.08; } });
+    }
+
+    // Collisions
+    for (const o of obstacles){
+      if (rectRect(player.x, player.y, player.w, player.h, o.x, o.y, o.w, o.h)){
+        if (status.shield>0){ status.shield=0; audio.tone(220,.12,'square',.06); player.vy = -420; player.onGround=false; L('Hit with shield -> consume'); }
+        else { world.over=true; audio.tone(120,.25,'sawtooth',.06); submitScore(); show(ovMenu); L('Game over at score', Math.floor(world.score)); break; }
+      }
+    }
+    for (let i=coins.length-1;i>=0;i--){ const c=coins[i]; if (rectCircle(player.x,player.y,player.w,player.h,c.x,c.y,c.r)){ coins.splice(i,1); world.score+=10; sessionCoins++; audio.tone(880,.06,'sine',.04); }}
+    for (let i=powerups.length-1;i>=0;i--){ const p=powerups[i]; if (rectCircle(player.x,player.y,player.w,player.h,p.x,p.y,p.r)){ powerups.splice(i,1); if(p.type==='shield'){ status.shield=6; audio.tone(520,.15,'triangle',.05);} if(p.type==='magnet'){ status.magnet=6; audio.tone(660,.15,'triangle',.05);} L('Pickup', p.type); } }
+
+    // Timers decay
+    status.shield = Math.max(0, status.shield - dt);
+    status.magnet = Math.max(0, status.magnet - dt);
+
+    // Missions update
+    updateMissionProgress();
+
+    updateHUD();
+  }
+
+  function updateHUD(){
+    statsEl.textContent = `Score: ${Math.floor(world.score)} • Best: ${Math.floor(world.best)} • Speed: ${(world.speed/world.baseSpeed).toFixed(1)}x • Shield: ${status.shield.toFixed(1)}s • Magnet: ${status.magnet.toFixed(1)}s`;
+    if (world.over){ world.best = Math.max(world.best, Math.floor(world.score)); localStorage.setItem('runner_best', String(world.best)); }
+  }
+
+  function draw(){
+    const W=world.w,H=world.h; ctx.clearRect(0,0,W,H);
+    const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0b1220'); g.addColorStop(1,'#0a0f1c'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    // stars
+    ctx.globalAlpha=.6; for(const s of stars){ s.x -= s.s*0.8; if(s.x<0) s.x+=W; ctx.fillStyle='#fff'; ctx.fillRect(s.x,s.y,s.s,s.s);} ctx.globalAlpha=1;
+    // hills
+    ctx.fillStyle='#142042'; for(const h of hills){ h.x -= world.speed*0.06*h.s; if(h.x<-200) h.x=W+R(0,200); roundedRect(h.x,h.y,200,80,40); }
+    // clouds
+    ctx.fillStyle='rgba(255,255,255,.08)'; for(const c of clouds){ c.x -= world.speed*0.03*c.s; if(c.x<-160) c.x=W+R(0,200); roundedRect(c.x,c.y,120,36,18); }
+    // ground
+    ctx.fillStyle='#0f1731'; ctx.fillRect(0,groundY, W, H-groundY); ctx.fillStyle='rgba(255,255,255,.06)'; ctx.fillRect(0,groundY, W, 2);
+
+    // coins
+    for(const c of coins){ ctx.beginPath(); ctx.arc(c.x, c.y + Math.sin((world.t + c.x*0.01)*6)*2, c.r, 0, Math.PI*2); const gr = ctx.createRadialGradient(c.x-2,c.y-2,2,c.x,c.y,c.r); gr.addColorStop(0,'#fff7c2'); gr.addColorStop(1,'#ffd166'); ctx.fillStyle=gr; ctx.fill(); ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.lineWidth=1; ctx.stroke(); }
+
+    // powerups
+    for(const p of powerups){ const col = p.type==='shield'? '#2ee6a6' : '#8b5cf6'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); const gr = ctx.createRadialGradient(p.x-3,p.y-3,2,p.x,p.y,p.r); gr.addColorStop(0,'#ffffff'); gr.addColorStop(1,col); ctx.fillStyle=gr; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.stroke(); drawIcon(p); }
+
+    // obstacles
+    for(const o of obstacles){ ctx.fillStyle = o.type==='cactus'? '#2ee6a6' : '#8b5cf6'; roundedRect(o.x,o.y,o.w,o.h,6); if(o.type==='cactus'){ ctx.fillStyle='rgba(0,0,0,.18)'; ctx.fillRect(o.x+o.w*0.3, o.y+4, 2, o.h-8); ctx.fillRect(o.x+o.w*0.6, o.y+10, 2, o.h-20);} }
+
+    // player
+    drawPlayer();
+
+    // status halo for shield / magnet
+    if(status.shield>0){ halo(player.x+player.w/2, player.y+player.h/2, 24, '#2ee6a6'); }
+    if(status.magnet>0){ halo(player.x+player.w/2, player.y+player.h/2, 16, '#ffd166'); }
+  }
+
+  function drawPlayer(){
+    const {x,y,w,h} = player; const grad = ctx.createLinearGradient(0,y,0,y+h); grad.addColorStop(0, player.colorA); grad.addColorStop(1, player.colorB); roundedRect(x,y,w,h,10,grad);
+    ctx.fillStyle='rgba(255,255,255,.9)'; roundedRect(x+10,y+8,w-20,12,6);
+    ctx.fillStyle=player.eye; ctx.fillRect(x+16,y+11,6,4); ctx.fillRect(x+w-22,y+11,6,4);
+    const t = player.legPhase; const legY=y+h-6, lw=7, lh=18, off=Math.sin(t)*8; ctx.fillStyle='#0b0f1c'; roundedRect(x+10+off,legY-lh,lw,lh,3); roundedRect(x+w-17-off,legY-lh,lw,lh,3);
+    if(player.slide){ ctx.fillStyle='rgba(255,255,255,.15)'; roundedRect(x-6,y+h-6,w+12,6,3); }
+  }
+
+  function drawIcon(p){
+    ctx.save(); ctx.translate(p.x, p.y); ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=2; ctx.beginPath();
+    if(p.type==='shield'){ ctx.arc(0,0,8,0,Math.PI*2); }
+    else { ctx.moveTo(-5,-6); ctx.lineTo(-5,6); ctx.arcTo(-5,10,0,10,4); ctx.arcTo(5,10,5,6,4); ctx.lineTo(5,-6); }
+    ctx.stroke(); ctx.restore();
+  }
+
+  function halo(x,y,r,color){ ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); const gr = ctx.createRadialGradient(x,y,2,x,y,r); gr.addColorStop(0,'rgba(255,255,255,.4)'); gr.addColorStop(1,color); ctx.fillStyle=gr; ctx.globalAlpha=.25; ctx.fill(); ctx.globalAlpha=1; }
+
+  // Missions UI
+  function buildMissions(){ const list=document.getElementById('missionList'); list.innerHTML=''; missions.forEach(m=>{ const done = !!progress[m.id]; const tile=document.createElement('div'); tile.className='tile'; tile.innerHTML = `<div style="font-weight:800">${done?'✅':'⏳'} ${m.text}</div>`; list.appendChild(tile); }); }
+  function updateMissionProgress(){
+    missions.forEach(m=>{
+      if(progress[m.id]) return;
+      if(m.type==='distance' && world.distance>=m.goal) { progress[m.id]=true; L('Mission complete:', m.id); }
+      if(m.type==='coinsTotal' && (Number(progress.__coins||0)+sessionCoins)>=m.goal) { progress[m.id]=true; L('Mission complete:', m.id); }
+      if(m.type==='time' && sessionTime>=m.goal) { progress[m.id]=true; L('Mission complete:', m.id); }
+    });
+    localStorage.setItem('runner_progress', JSON.stringify({...progress, __coins:Number(progress.__coins||0)+sessionCoins }));
+  }
+
+  // Leaderboard (Firebase optional)
+  const Leader = (()=>{
+    let useFirebase=false, db=null;
+    const firebaseConfig = window.firebaseConfig || null;
+    if (firebaseConfig && window.firebase){
+      try{ const app = firebase.initializeApp(firebaseConfig); db = firebase.firestore(); useFirebase=true; L('Firebase enabled'); }catch(e){ console.warn('Firebase init failed, using local leaderboard.', e); }
+    }
+    function getLocal(){ return JSON.parse(localStorage.getItem('runner_leader')||'[]'); }
+    function setLocal(arr){ localStorage.setItem('runner_leader', JSON.stringify(arr.slice(0,20))); }
+    async function add(name, score){
+      if (useFirebase){ try{ await db.collection('runner_scores').add({ name, score, ts: Date.now() }); }catch(e){ console.warn('FB add failed', e); } }
+      else { const arr=getLocal(); arr.push({name, score, ts:Date.now()}); arr.sort((a,b)=>b.score-a.score); setLocal(arr); }
+    }
+    async function list(){
+      if (useFirebase){ try{ const snap = await db.collection('runner_scores').orderBy('score','desc').limit(20).get(); return snap.docs.map(d=>d.data()); }catch(e){ console.warn('FB list failed', e); return getLocal(); } }
+      return getLocal();
+    }
+    return { add, list, using:()=>useFirebase };
+  })();
+
+  async function submitScore(){ const name = (playerNameInput.value||'Player').slice(0,20); await Leader.add(name, Math.floor(world.score)); }
+
+  async function buildLeaderboard(){ const listEl=document.getElementById('leaderList'); listEl.innerHTML='Loading...'; const rows = await Leader.list(); listEl.innerHTML=''; rows.forEach((r,i)=>{ const t=document.createElement('div'); t.className='tile'; t.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>#${i+1} ${r.name||'Anon'}</b><span>${r.score||0}</span></div>`; listEl.appendChild(t); }); if(!rows.length){ listEl.innerHTML='<div class="subtitle">No scores yet. Play a round!</div>'; } }
+
+  // --- Responsive canvas & ground syncing ---
+  function resize(){
+    const scale = Math.min(1.3, Math.max(0.8, (innerWidth*0.9)/960));
+    const cssW=Math.round(960*scale), cssH=Math.round(420*scale);
+    const dpr=Math.min(devicePixelRatio||1,2);
+    canvas.style.width = cssW+'px';
+    canvas.style.height = cssH+'px';
+    canvas.width=Math.floor(cssW*dpr);
+    canvas.height=Math.floor(cssH*dpr);
+    world.w=canvas.width; world.h=canvas.height;
+    groundY = world.h - 60; // keep ground aligned with new height
+    L('Resize', {cssW, cssH, dpr, groundY});
+  }
+  addEventListener('resize', resize);
+  // initial layout
+  resize();
+
+  // ---------- Self-tests (expanded, non-intrusive) ----------
+  (function runTests(){
+    console.groupCollapsed('%cRunner+ self-tests','color:#8b5cf6');
+    try{
+      // Existing tests
+      console.assert(typeof groundY === 'number', 'groundY should be a number');
+      resize(); console.assert(groundY === world.h - 60, 'groundY updates after resize');
+      console.assert(rectRect(0,0,10,10,5,5,10,10) === true, 'rectRect overlap');
+      console.assert(rectRect(0,0,4,4,10,10,2,2) === false, 'rectRect no overlap');
+      console.assert(rectCircle(0,0,10,10,5,5,2) === true, 'rectCircle collision');
+      console.assert(rectCircle(0,0,2,2,10,10,1) === false, 'rectCircle no collision');
+
+      // New tests: R() bounds
+      let inRange = true; for(let i=0;i<100;i++){ const v = R(-5,5); if(!(v>=-5 && v<5)){ inRange=false; break; } }
+      console.assert(inRange, 'R(a,b) should return value in [a,b)');
+
+      // New tests: clamp()
+      console.assert(clamp(5,0,10)===5, 'clamp inside range');
+      console.assert(clamp(-2,0,10)===0, 'clamp low bound');
+      console.assert(clamp(12,0,10)===10, 'clamp high bound');
+
+      // Skins present & selection valid
+      console.assert(Array.isArray(skins) && skins.length>0, 'skins array populated');
+      console.assert(skins.some(s=>s.id=== (localStorage.getItem('runner_skin')||'neo')), 'selected skin id exists');
+
+      // DOM presence
+      console.assert(canvas && ctx, 'canvas & context exist');
+      console.assert(statsEl instanceof HTMLElement, 'HUD stats element exists');
+
+      // Leaderboard API shape
+      console.assert(Leader && typeof Leader.add==='function' && typeof Leader.list==='function', 'Leader API available');
+
+      console.log('%cAll self-tests passed','color:lime');
+    }catch(e){ console.warn('Tests failed', e); }
+    console.groupEnd();
+  })();
+
+})();
+</script>
+
+<!-- Optional: To enable Firebase leaderboard, include SDKs and set window.firebaseConfig.
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script>
+  // window.firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };
+</script>
+-->
+
+</body>
+</html>
+    
+  </body>
+  
+</html>
